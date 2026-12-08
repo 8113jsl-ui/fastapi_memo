@@ -1,36 +1,16 @@
 """LAB 자동 점검 (완성본 · 수정하지 않음)   실행: 이 폴더에서  python check_lab.py
-점검은 '점검 전용' MySQL DB(my_memo_app_test)에서 테이블을 새로 만들어 진행하므로
-수업용 DB(my_memo_app)의 데이터에는 영향이 없습니다. (setup_mysql.sql 로 미리 생성)"""
+점검용 임시 DB(_check.db)를 새로 만들어 사용하므로 실제 memo.db 에는 영향이 없습니다."""
 import os
-import sys
 import warnings
 
 warnings.filterwarnings("ignore")
-os.environ["DATABASE_URL"] = os.getenv(
-    "CHECK_DATABASE_URL",
-    "mysql+pymysql://hyundai:hyundai@localhost:3306/my_memo_app_test?charset=utf8mb4",
-)
+os.environ["DATABASE_URL"] = "sqlite:///./_check.db"
+if os.path.exists("_check.db"):
+    os.remove("_check.db")
 
-try:
-    from fastapi.testclient import TestClient  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
-    import main  # noqa: E402  (import 할 때 create_all 로 테이블 생성)
-except Exception as e:  # noqa: BLE001
-    if "OperationalError" in type(e).__name__ or "Can't connect" in str(e) or "Access denied" in str(e) or "Unknown database" in str(e):
-        print("[점검 불가] 점검용 MySQL DB 에 접속하지 못했습니다.")
-        print(f"  {type(e).__name__}: {str(e).splitlines()[0][:160]}")
-        print("  ① MySQL 서버 실행 여부  ② setup_mysql.sql 로 my_memo_app_test 와 hyundai 계정 생성 여부를 확인하세요.")
-        sys.exit(1)
-    raise
-
-if hasattr(main, "engine"):
-    # 점검 DB 를 깨끗하게: 모든 테이블을 지우고(외래 키 순서 고려) 이 LAB 구조로 다시 생성
-    from sqlalchemy import MetaData
-
-    _old = MetaData()
-    _old.reflect(bind=main.engine)
-    _old.drop_all(bind=main.engine)
-    main.Base.metadata.create_all(bind=main.engine)
+import main  # noqa: E402
 
 results = []
 
@@ -44,15 +24,18 @@ def check(name, fn):
     except AssertionError as e:
         results.append((name, False, str(e)))
     except Exception as e:  # noqa: BLE001
-        results.append((name, False, f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}"))
+        results.append((name, False, f"{type(e).__name__}: {e}"))
 
 
 def report():
     for name, ok, msg in results:
         print(f"{'PASS' if ok else 'FAIL'}  {name}" + ("" if ok else f"\n      → {msg}"))
     print(f"\n결과: {sum(ok for _, ok, _ in results)} / {len(results)} 통과")
-    if hasattr(main, "engine"):
+    try:
         main.engine.dispose()
+        os.remove("_check.db")
+    except Exception:  # noqa: BLE001
+        pass
 
 # ----------------------------------------------------------------------
 client = TestClient(main.app)

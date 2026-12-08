@@ -7,11 +7,11 @@
   - Depends(get_db) 로 요청마다 DB 세션을 열고 닫는다.
   - 메모 CRUD:  POST 생성 / GET 조회 / PUT 수정 / DELETE 삭제
 
-MySQL 준비 (처음 한 번 · 프로젝트 루트의 setup_mysql.sql 참고)
-  DB  : my_memo_app      계정 : hyundai / hyundai
-  다른 계정·DB 를 쓰려면 실행 전에 환경 변수로 바꿉니다.
-    PowerShell:  $env:DATABASE_URL = "mysql+pymysql://아이디:비번@localhost:3306/DB이름?charset=utf8mb4"
-    mac/Linux :  export DATABASE_URL="mysql+pymysql://아이디:비번@localhost:3306/DB이름?charset=utf8mb4"
+DB 선택
+  기본값은 파일 하나로 동작하는 SQLite(memo.db) 입니다. 설치할 것이 없습니다.
+  MySQL 을 쓰려면 실행 전에 환경 변수를 지정하세요. (DB 와 계정은 미리 만들어 둡니다)
+    PowerShell:  $env:DATABASE_URL = "mysql+pymysql://funcoding:funcoding@localhost/my_memo_app"
+    mac/Linux :  export DATABASE_URL="mysql+pymysql://funcoding:funcoding@localhost/my_memo_app"
 
 실행
   uvicorn main:app --reload   →  http://127.0.0.1:8000/docs 에서 직접 호출해 보기
@@ -32,17 +32,13 @@ templates = Jinja2Templates(directory="templates")
 
 # ---------------------------------------------------------------
 # DB 연결 설정 (완성되어 있음)
-#   mysql+pymysql : MySQL 에 PyMySQL 드라이버로 접속,  charset=utf8mb4 : 한글·이모지 저장
-#   pool_pre_ping : 오래 쉬어서 끊긴 연결을 자동으로 다시 맺음
 #   engine       : DB 와 실제로 통신하는 객체 (연결 풀 관리)
 #   SessionLocal : 요청마다 '작업 단위(세션)'를 만들어 주는 공장
 #   Base         : 모든 모델 클래스의 부모. Base 를 상속하면 테이블이 된다
 # ---------------------------------------------------------------
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "mysql+pymysql://hyundai:hyundai@localhost:3306/my_memo_app?charset=utf8mb4",
-)
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./memo.db")
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -57,11 +53,8 @@ Base = declarative_base()
 class Memo(Base):
     __tablename__ = "memo"
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    # TODO: title(String 100), content(String 1000) 컬럼을 추가하세요
     id = Column(Integer, primary_key=True, index=True)
-    title = Column(String(100))
-    content = Column(String(1000))
-    
+    # TODO: title(String 100), content(String 1000) 컬럼을 추가하세요
 
 
 # ---------------------------------------------------------------
@@ -74,17 +67,12 @@ class Memo(Base):
 # ---------------------------------------------------------------
 class MemoCreate(BaseModel):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    # TODO: title: str, content: str
-    title: str
-    content: str
-
+    pass  # TODO: title: str, content: str
 
 
 class MemoUpdate(BaseModel):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    # TODO: title: str | None = None, content: str | None = None
-    title: str | None = None
-    content: str | None = None
+    pass  # TODO: title: str | None = None, content: str | None = None
 
 
 class MemoOut(BaseModel):
