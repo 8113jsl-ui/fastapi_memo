@@ -40,7 +40,7 @@ templates = Jinja2Templates(directory="templates")
 # ---------------------------------------------------------------
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "mysql+pymysql://hyundai:hyundai@localhost:3306/my_memo_app?charset=utf8mb4",
+    "mysql+pymysql://root:5jHKG8luuW42_Tdd47I9KBaxKQEOFsji@localhost:3306/my_memo_app?charset=utf8mb4",
 )
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -104,7 +104,11 @@ Base.metadata.create_all(bind=engine)
 # ---------------------------------------------------------------
 def get_db():
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 3: SessionLocal() 을 yield 하고 finally 에서 close")
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 # ---------------------------------------------------------------
@@ -116,7 +120,11 @@ def get_db():
 @app.post("/memos/", response_model=MemoOut)
 def create_memo(memo: MemoCreate, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 4: 메모 생성")
+    new_memo = Memo(title=memo.title, content=memo.content)
+    db.add(new_memo)
+    db.commit()
+    db.refresh(new_memo)
+    return new_memo
 
 
 # ---------------------------------------------------------------
@@ -126,7 +134,7 @@ def create_memo(memo: MemoCreate, db: Session = Depends(get_db)):
 @app.get("/memos/", response_model=list[MemoOut])
 def list_memos(db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 5: 전체 메모 조회")
+    return db.query(Memo).all()
 
 
 # ---------------------------------------------------------------
@@ -138,8 +146,17 @@ def list_memos(db: Session = Depends(get_db)):
 @app.put("/memos/{memo_id}", response_model=MemoOut)
 def update_memo(memo_id: int, memo: MemoUpdate, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 6: 메모 수정")
-
+    db_memo = db.query(Memo).filter(Memo.id == memo_id).first()
+    if db_memo is None:
+        raise HTTPException(status_code=404, detail="메모를 찾을 수 없습니다.")
+    if memo.title is not None:
+        db_memo.title = memo.title
+    if memo.content is not None:
+        db_memo.content = memo.content
+        
+    db.commit()
+    db.refresh(db_memo)
+    return db_memo 
 
 # ---------------------------------------------------------------
 # [STEP 7] 메모 삭제   DELETE /memos/{memo_id}
@@ -149,7 +166,12 @@ def update_memo(memo_id: int, memo: MemoUpdate, db: Session = Depends(get_db)):
 @app.delete("/memos/{memo_id}")
 def delete_memo(memo_id: int, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 7: 메모 삭제")
+    db_memo = db.query(Memo).filter(Memo.id == memo_id).first()
+    if db_memo is None:
+        raise HTTPException(status_code=404, detail="해당 메모는 존재하지 않아 삭제할 수 없습니다.")
+    db.delete(db_memo)
+    db.commit()
+    return {"message": "메모가 삭제되었습니다"}
 
 
 # ---------------------------------------------------------------
