@@ -5,7 +5,7 @@
   - FastAPI 앱 객체를 만들고 '경로(URL) → 함수' 를 연결(라우팅)한다.
   - JSON 을 돌려주는 API 와, HTML 페이지(Jinja2 템플릿)를 돌려주는 경로를 구분한다.
   - 경로 매개변수(/hello/{name})와 쿼리 매개변수(?age=20)를 받아 본다.
-
+                # {name} : 쿼리 파라미터     # age : 쿼리 파라미터 -> (리소스 주소)?(쿼리 파라미터)
 실행 (이 폴더 안에서)
   uvicorn main:app --reload
     main  = main.py 파일,  app = 그 안의 FastAPI 객체,  --reload = 저장하면 자동 재시작
@@ -19,7 +19,6 @@
 """
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
-from datetime import date
 
 # FastAPI 앱 객체: 이 객체에 경로들을 등록합니다. uvicorn 은 이 객체를 실행합니다.
 app = FastAPI(title="마이 메모 앱")
@@ -35,7 +34,7 @@ templates = Jinja2Templates(directory="templates")
 #   - 파이썬 dict 를 return 하면 FastAPI 가 자동으로 JSON 으로 바꿔 보냅니다.
 # ---------------------------------------------------------------
 @app.get("/about")
-async def about():
+async def about():  # async def : 비동기 함수 (호출될 때마다 동작)
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     return {"message": "이것은 마이 메모 앱의 소개 페이지입니다."}
 
@@ -48,12 +47,17 @@ async def about():
 #     {"app_name": "마이 메모 앱"} 을 넘기세요.
 #   - request 는 템플릿 렌더링에 꼭 필요해서 매개변수로 받습니다.
 # ---------------------------------------------------------------
+from datetime import date
+
 @app.get("/")
 async def read_root(request: Request):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    today = date.today().strftime("%Y년 %m월 %d일")
-    return templates.TemplateResponse(request, "home.html", {"app_name":"마이 메모 앱", "today": today})
-s
+    d = date.today()
+    weekday = "월화수목금토일"[d.weekday()]            # weekday(): 월=0 ... 일=6
+    today = f"{d.year}년 {d.month}월 {d.day}일 ({weekday})"
+    
+    return templates.TemplateResponse(request, "home.html", {"app_name":"마이 메모 앱", "today" : today})
+
 
 # ---------------------------------------------------------------
 # [STEP 3] 경로 매개변수 + 쿼리 매개변수
@@ -66,12 +70,15 @@ s
 @app.get("/hello/{name}")
 async def hello(name: str, age: int | None = None):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    return {"greeting" : f"안녕하세요, {name}님!" , "age" : age}
-
-# ---------------------------------------------------------------
-# [STEP 4] 과제 GET /health → {"status": "ok"} 추가
-# home.html 에 오늘 날짜를 파이썬에서 넘겨 표시하기
-# ---------------------------------------------------------------
+    return {"greeting": f"안녕하세요, {name}님!", "age": age}
+  
+  
+  
+  
+# 도전과제 1 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    return {"status" : "ok"}
+
+
+# 도전과제 3

@@ -57,11 +57,10 @@ Base = declarative_base()
 class Memo(Base):
     __tablename__ = "memo"
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    # TODO: title(String 100), content(String 1000) 컬럼을 추가하세요
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(100))
     content = Column(String(1000))
-    
+    # TODO: title(String 100), content(String 1000) 컬럼을 추가하세요
 
 
 # ---------------------------------------------------------------
@@ -78,17 +77,14 @@ class MemoCreate(BaseModel):
     title: str
     content: str
 
-
-
 class MemoUpdate(BaseModel):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     # TODO: title: str | None = None, content: str | None = None
     title: str | None = None
     content: str | None = None
 
-
 class MemoOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True)   # ConfigDict : column 값을 -> json으로 바꿈 / 파일은 기본적으로 dict 형식만 읽는다. 그런데 MemoOut은 필드명으로 가져온다. 이를 Pydantic에서 데이터 타입 검수할 수 있는 dict 형태로 바꾼다.
     id: int
     title: str
     content: str
