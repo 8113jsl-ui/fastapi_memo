@@ -9,7 +9,7 @@ CREATE DATABASE IF NOT EXISTS my_memo_app
   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- 자동 점검(check_lab.py) 전용 DB  ※ 점검할 때마다 테이블을 지우고 다시 만듭니다
-CREATE DATABASE IF NOT EXISTS my_memo_appipp_test
+CREATE DATABASE IF NOT EXISTS my_memo_app_test
   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- 실습 계정: hyundai / hyundai
